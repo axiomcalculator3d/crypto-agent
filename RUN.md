@@ -1,6 +1,6 @@
 # Como operar o agente
 
-Tudo aqui é grátis. Comandos rodam no PowerShell dentro de `C:\Users\franc\Desktop\Bot`.
+Tudo aqui é grátis. Comandos rodam no PowerShell dentro da pasta do projeto.
 
 ## Situação hoje
 
