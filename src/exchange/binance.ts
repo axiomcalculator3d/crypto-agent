@@ -29,7 +29,7 @@ export class BinanceExchange implements Exchange {
     return s;
   }
 
-  async init(symbols: string[], leverage: number): Promise<void> {
+  async init(symbols: string[], leverage: number) {
     await this.ex.loadMarkets();
     for (const m of Object.values(this.ex.markets ?? {})) if (m?.id && m.swap && m.linear) this.idToSymbol.set(m.id, m.symbol);
     const host = String((this.ex.urls as { api?: { fapiPrivate?: string } }).api?.fapiPrivate ?? "");
@@ -39,15 +39,27 @@ export class BinanceExchange implements Exchange {
       const r = (await (this.ex as unknown as { sapiGetAccountApiRestrictions(): Promise<{ enableWithdrawals: boolean }> }).sapiGetAccountApiRestrictions());
       if (r.enableWithdrawals) throw new Error("a chave da API tem permissão de saque; crie uma chave só com trading de futuros");
     }
+    const ok: string[] = [];
+    const skipped: { symbol: string; reason: string }[] = [];
     for (const id of symbols) {
+      if (!this.idToSymbol.has(id)) {
+        skipped.push({ symbol: id, reason: `não listado em ${this.name}` });
+        continue;
+      }
       const s = this.sym(id);
       try {
-        await this.ex.setMarginMode("isolated", s);
+        try {
+          await this.ex.setMarginMode("isolated", s);
+        } catch (e) {
+          if (!String(e).includes("No need to change")) throw e;
+        }
+        await this.ex.setLeverage(leverage, s);
+        ok.push(id);
       } catch (e) {
-        if (!String(e).includes("No need to change")) throw e;
+        skipped.push({ symbol: id, reason: `configuração falhou: ${(e as Error).message.slice(0, 120)}` });
       }
-      await this.ex.setLeverage(leverage, s);
     }
+    return { ok, skipped };
   }
 
   async closedCandles(symbol: string, limit: number): Promise<Candle[]> {

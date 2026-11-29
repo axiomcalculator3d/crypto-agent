@@ -42,12 +42,12 @@ O agente inicia sozinho quando você faz logon no Windows, sem janela, e grava a
 | O que | Comando (PowerShell) |
 |---|---|
 | Ver se está rodando | `Get-ScheduledTask CryptoAgent` |
-| Parar agora | `Stop-ScheduledTask CryptoAgent` |
+| Parar agora | `powershell -ExecutionPolicy Bypass -File .\stop-agent.ps1` (só `Stop-ScheduledTask` não basta: o node continua rodando) |
 | Iniciar agora | `Start-ScheduledTask CryptoAgent` |
 | Remover o início automático | `Unregister-ScheduledTask CryptoAgent -Confirm:$false` |
 | Ver o log | `Get-Content state\agent.log -Tail 20 -Encoding utf8` |
 
-Depois de mudar `.env`, `config/agent.json`, o modelo ou a watchlist, pare e inicie a tarefa para o agente reler.
+Depois de mudar `.env`, `config/agent.json`, o modelo ou a watchlist, pare (`stop-agent.ps1`) e inicie a tarefa para o agente reler.
 
 ## 24/7 de verdade
 
@@ -60,9 +60,13 @@ O loop para se o PC suspender. Opções grátis:
 
 Serve para verificar a integração real com a Binance (ordens, stop e alvo como algo orders) antes de qualquer dinheiro real.
 
-1. Entre em demo.binance.com → API Management → Create API.
-2. No `.env`: `BINANCE_DEMO_API_KEY=...`, `BINANCE_DEMO_API_SECRET=...`, `MODE=demo`.
-3. `npm run agent -- --once` e confira no site demo se não há erro. A integração Binance **nunca foi testada contra a exchange** (ver [reports/review.md](reports/review.md), item A).
+Já configurado: a chave `crypto-agent-demo` está no `.env` e a integração passou no teste em 2026-11-29.
+
+- Testar ordens de ponta a ponta (abre e fecha 0,001 BTC fictício): `npm run demo-smoke`
+- Um ciclo do agente em demo, sem mexer no agendado: `$env:MODE='demo'; npm run agent -- --once; Remove-Item Env:MODE`
+- Rodar o agendado em demo: troque `MODE=paper-sim` por `MODE=demo` no `.env`, pare com `stop-agent.ps1` e inicie com `Start-ScheduledTask CryptoAgent`.
+- Saldo fictício zerado? No site demo: Assets → Futures → **Reset Asset**.
+- Journal do demo: `state/journal-demo.sqlite` (separado do paper-sim).
 
 ## Modo live (dinheiro real) — três travas
 

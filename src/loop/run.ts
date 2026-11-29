@@ -83,7 +83,13 @@ if (mode === "paper-sim") {
 } else {
   ex = new BinanceExchange("live", env.BINANCE_API_KEY!, env.BINANCE_API_SECRET!);
 }
-await ex.init(symbols, cfg.risk.maxLeverage);
+const prepared = await ex.init(symbols, cfg.risk.maxLeverage);
+for (const s of prepared.skipped) await alert("warn", `${s.symbol} ignorado: ${s.reason}`);
+if (prepared.ok.length === 0) {
+  await alert("error", "nenhum ativo pôde ser preparado na exchange");
+  process.exit(1);
+}
+symbols.splice(0, symbols.length, ...prepared.ok);
 await alert(
   mode === "live" ? "warn" : "info",
   `agente iniciado: modo ${mode}, ${symbols.length} ativos, limiar de confiança ${cfg.strategy.minDirectionConfidence}, Kelly ${model.oosSignals >= cfg.strategy.minOosSignals ? "liberado" : "travado no mínimo"}`,

@@ -11,7 +11,8 @@
     "backtest": "node --max-old-space-size=6144 --import tsx scripts/backtest.ts",
     "research": "node --import tsx scripts/research.ts",
     "agent": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning --import tsx src/loop/run.ts",
-    "reset-kill": "node --no-warnings=ExperimentalWarning --import tsx scripts/reset-kill.ts"
+    "reset-kill": "node --no-warnings=ExperimentalWarning --import tsx scripts/reset-kill.ts",
+    "demo-smoke": "node --env-file-if-exists=.env --import tsx scripts/demo-smoke.ts"
   },
   "keywords": [],
   "author": "",

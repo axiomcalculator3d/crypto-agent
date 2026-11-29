@@ -49,8 +49,19 @@ export class PaperSimExchange implements Exchange {
     this.journal.set("paper", s);
   }
 
-  async init(): Promise<void> {
+  async init(symbols: string[]) {
     this.save(this.s);
+    const ok: string[] = [];
+    const skipped: { symbol: string; reason: string }[] = [];
+    for (const s of symbols) {
+      try {
+        await this.md.rules(s);
+        ok.push(s);
+      } catch (e) {
+        skipped.push({ symbol: s, reason: (e as Error).message });
+      }
+    }
+    return { ok, skipped };
   }
 
   closedCandles = (symbol: string, limit: number) => this.md.closedCandles(symbol, limit);

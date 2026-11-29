@@ -22,7 +22,8 @@ export interface Fill {
 /** Everything the loop needs from an exchange. Implementations: paper-sim, Binance (demo/live), and test fakes. */
 export interface Exchange {
   readonly name: string;
-  init(symbols: string[], leverage: number): Promise<void>;
+  /** Prepares each symbol; returns the ones this exchange can actually trade (others are skipped, not fatal). */
+  init(symbols: string[], leverage: number): Promise<{ ok: string[]; skipped: { symbol: string; reason: string }[] }>;
   closedCandles(symbol: string, limit: number): Promise<Candle[]>;
   funding(symbol: string, since: number): Promise<FundingPoint[]>;
   equity(): Promise<number>;

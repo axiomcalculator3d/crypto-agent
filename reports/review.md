@@ -13,7 +13,8 @@ Método: reler cada caminho que mexe com dinheiro procurando o jeito de ele falh
 | Lookahead | teste dedicado: features no candle *i* são idênticas com a série cortada em *i* |
 | Purge do walk-forward | teste dedicado: nenhum rótulo de treino alcança a janela de teste |
 | Ciclo ao vivo (paper-sim, dados reais) | rodou com 17 ativos, todos em hold, journal e revisão noturna gravados |
-| Binance Demo / live | **não verificado**: precisa de chave do Demo Trading |
+| Binance Demo Trading | **verificado em 2026-11-29** com `npm run demo-smoke`: entrada a mercado, stop e alvo como algo orders, leitura de volta, cancelamento, recolocação, saída reduce-only, conta zerada. Um ciclo completo do agente em demo rodou com 16 ativos |
+| Binance live | não verificado (mesmo código do demo, outro host; exige as 3 travas) |
 
 ## Achados corrigidos
 
@@ -29,7 +30,7 @@ Método: reler cada caminho que mexe com dinheiro procurando o jeito de ele falh
 
 | # | Risco | Por que não foi corrigido agora | O que mitiga |
 |---|---|---|---|
-| A | `BinanceExchange` (demo e live) nunca falou com a exchange. Os nomes de campo das algo orders (`orderType`) e a quantidade das posições vêm da doc e do código do ccxt, não de uma chamada real. | Sem chave do Demo Trading | Live tem 3 travas; o modo demo deve rodar por semanas antes. RUN.md tem o passo a passo de verificação |
+| A | ~~`BinanceExchange` nunca falou com a exchange~~ **Resolvido no demo.** O teste no Demo Trading achou um bug real: um ativo que a exchange não lista (PONSUSDT no demo) derrubava o agente inteiro na inicialização. Agora ele é ignorado com aviso. O host live continua sem teste real | — | Live tem 3 travas |
 | B | **O modelo não tem edge.** Skill fora da amostra de −0,8% (long) e −1,4% (short) contra a taxa base; com o limiar de 0,80 ele não opera. | Não é bug; é o resultado honesto. Forçar parâmetros até dar lucro seria overfitting | Live continua travado; o journal mede a calibração ao vivo toda noite |
 | C | Se um ativo sai da watchlist com posição aberta, ele só sai por stop/alvo (sem stop de tempo). | Caso raro; o stop protege | Reconciliação continua garantindo stop e alvo |
 | D | Na saída, se a primeira tentativa der timeout mas executar, a segunda é recusada (mesmo clientOrderId) e gera um alerta de erro falso. | Prefere-se um alerta falso a uma ordem duplicada | O ciclo seguinte reconcilia e fecha o registro |
