@@ -1,0 +1,32 @@
+{
+  "name": "crypto-agent",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run",
+    "probe": "node --env-file-if-exists=.env --import tsx scripts/data-probe.ts",
+    "typecheck": "tsc",
+    "fetch": "node --import tsx scripts/fetch-data.ts",
+    "backtest": "node --max-old-space-size=6144 --import tsx scripts/backtest.ts",
+    "research": "node --import tsx scripts/research.ts",
+    "agent": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning --import tsx src/loop/run.ts",
+    "reset-kill": "node --no-warnings=ExperimentalWarning --import tsx scripts/reset-kill.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "ccxt": "^4.5.94",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

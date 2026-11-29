@@ -1,0 +1,107 @@
+{
+  "generatedAt": "2026-11-29T17:50:55.566Z",
+  "entries": [
+    {
+      "symbol": "BTCUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "source": "core",
+      "approvedForLive": false,
+      "note": "backtested major"
+    },
+    {
+      "symbol": "LDOUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "P/S anualizado 5.7×, entre os mais baratos do grupo"
+    },
+    {
+      "symbol": "NEARUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "valor chega ao token: US$ 1.6 mi para holders em 30d (buyback, burn ou fee share)"
+    },
+    {
+      "symbol": "VVVUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "valor chega ao token: US$ 1.2 mi para holders em 30d (buyback, burn ou fee share)"
+    },
+    {
+      "symbol": "HYPEUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "P/S anualizado 16.9×, entre os mais baratos do grupo"
+    },
+    {
+      "symbol": "PONSUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "P/S anualizado 8.7×, entre os mais baratos do grupo"
+    },
+    {
+      "symbol": "TRXUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "valor chega ao token: US$ 23.1 mi para holders em 30d (buyback, burn ou fee share)"
+    },
+    {
+      "symbol": "AAVEUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "97% do FDV já circula: pouca diluição futura"
+    },
+    {
+      "symbol": "LISTAUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "P/S anualizado 9.1×, entre os mais baratos do grupo"
+    },
+    {
+      "symbol": "LITUSDT",
+      "source": "research",
+      "approvedForLive": false,
+      "note": "P/S anualizado 10.4×, entre os mais baratos do grupo"
+    }
+  ]
+}

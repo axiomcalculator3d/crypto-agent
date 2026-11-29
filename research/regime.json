@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-11-29T17:50:54.407Z",
+  "regime": "mean_reverting",
+  "bias": "bearish",
+  "reasons": [
+    "sem tendência clara: gap EMA50/200 -4.9%, retorno 30d -23.9%, vol 1.01× normal",
+    "viés bearish (pontos -4: BTC e ETH vs EMA200, liquidez de stablecoins 30d -5.54%, retorno 30d do BTC)"
+  ],
+  "inputs": {
+    "btc": {
+      "price": 59340.8,
+      "ret7dPct": -1.412503530428133,
+      "ret30dPct": -23.88555538168301,
+      "ema50": 70614.62012134292,
+      "ema200": 74285.08219183354,
+      "emaGapPct": -4.941048676518978,
+      "vol30": 44.67922021290007,
+      "vol365": 44.14194682712934
+    },
+    "eth": {
+      "price": 1646.66,
+      "ret7dPct": -2.267250691452094,
+      "ret30dPct": -26.891144321017258,
+      "ema50": 2046.4699077593343,
+      "ema200": 2226.7301185328834,
+      "emaGapPct": -8.09528776178392,
+      "vol30": 63.366562600216945,
+      "vol365": 60.38672633454974
+    },
+    "btcDominancePct": 58.60707080476172,
+    "totalMcapUsd": 2051947681040.9304,
+    "stablecoinSupplyUsd": 281155872823.8,
+    "stablecoinChange7dPct": -0.6515592557755356,
+    "stablecoinChange30dPct": -5.5355357531823195,
+    "fundingAvg7dPct": {
+      "btc": 0.005434523809523808,
+      "eth": 0.003280047619047618
+    },
+    "oiChange30dPct": {
+      "btc": -21.332339074656524,
+      "eth": -23.947457734653867
+    }
+  }
+}
