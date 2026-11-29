@@ -12,7 +12,10 @@
     "research": "node --import tsx scripts/research.ts",
     "agent": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning --import tsx src/loop/run.ts",
     "reset-kill": "node --no-warnings=ExperimentalWarning --import tsx scripts/reset-kill.ts",
-    "demo-smoke": "node --env-file-if-exists=.env --import tsx scripts/demo-smoke.ts"
+    "demo-smoke": "node --env-file-if-exists=.env --import tsx scripts/demo-smoke.ts",
+    "demo-drill": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning --import tsx scripts/demo-drill.ts",
+    "dashboard": "node --no-warnings=ExperimentalWarning --import tsx src/dashboard/server.ts",
+    "copy-backfill": "node --import tsx scripts/copy-backfill.ts"
   },
   "keywords": [],
   "author": "",

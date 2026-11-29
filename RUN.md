@@ -22,6 +22,29 @@ Tudo aqui é grátis. Comandos rodam no PowerShell dentro da pasta do projeto.
 
 Deixe o agente rodando numa janela do PowerShell. Ele imprime uma linha por ciclo (a cada 15 min). Para parar: Ctrl+C (termina o ciclo atual e sai).
 
+## Painel
+
+Abra **http://localhost:8787** no navegador. Ele sobe junto com o agente (a tarefa agendada) e é somente leitura: nunca envia ordens e só aceita conexões do próprio PC.
+
+- **Abas:** Paper-sim, Demo, Exercício e Live (cada uma lê o seu journal)
+- **Topo:** se o agente está rodando, o estado de risco e quanto falta para o próximo ciclo
+- **Números:** equity, resultado do dia contra o limite de 3%, drawdown contra o kill de 10%, posições, trades, decisões das últimas 24 h
+- **Equity:** um ponto por ciclo
+- **Posições abertas:** gráfico de preço de 15 min com a entrada, o stop e o alvo, mais o P&L ao vivo em USDT e em R
+- **O que o Reflexo está vendo:** para cada ativo, o regime, as probabilidades de long, short e neutro, a confiança contra o limiar, o setup, o fluxo tóxico, a ação e o motivo
+- **Trades fechados, avisos e erros, pesquisa** (regime e watchlist)
+
+Para abrir o painel sem o agente: `npm run dashboard`.
+
+## Cópia de carteira do Polymarket (paper)
+
+O agente também copia, só no papel, as carteiras do Polymarket listadas em `COPY_WALLETS` no `.env`. Nenhuma ordem é enviada.
+
+- **Ao vivo:** a cada 30 s ele confere se a carteira fez um trade novo. Se fez, copia 2% do valor (`COPY_RATIO`), com no máximo 5% da banca (`COPY_BANKROLL`, padrão 5.000) por trade, pelo livro de ofertas real naquele momento. Vendas são copiadas na mesma proporção que o trader vendeu. Quando o mercado resolve, ganhadores pagam $1 e perdedores $0. Só copia trades **novos**, feitos depois que começou a seguir.
+- **Simulação do histórico:** `npm run copy-backfill -- 0xCARTEIRA` reproduz todos os trades da carteira com 60 s de atraso, preço nunca melhor que o do trader, 0,5¢ de spread e a taxa de 0,5% do Polycopy. O resultado sai em `reports/copy-<carteira>.md`.
+- **Painel:** aba **Polymarket** em http://localhost:8787
+- **Seguir outra carteira:** acrescente o endereço em `COPY_WALLETS` (separe com vírgula), rode o `copy-backfill` dela e reinicie o agente.
+
 ## O que olhar
 
 - `state/heartbeat.json` — último ciclo: hora, equity, estado de risco

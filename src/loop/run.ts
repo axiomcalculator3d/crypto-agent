@@ -5,6 +5,9 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { loadConfigFile } from "../config.ts";
+import { DEFAULT_COPY } from "../copy/engine.ts";
+import { startCopyFollower } from "../copy/live.ts";
+import { startDashboard } from "../dashboard/server.ts";
 import { fetchKlines } from "../data/binance.ts";
 import { BinanceExchange } from "../exchange/binance.ts";
 import type { Exchange } from "../exchange/Exchange.ts";
@@ -144,6 +147,30 @@ if (once) {
   process.exit(0);
 }
 
+// read-only dashboard on http://localhost:8787 (set DASHBOARD_PORT=0 to disable)
+const dashboard = env.DASHBOARD_PORT === "0" ? null : startDashboard();
+
+// paper copy of Polymarket wallets listed in COPY_WALLETS (comma separated)
+const followers = (env.COPY_WALLETS ?? "")
+  .split(",")
+  .map((w) => w.trim())
+  .filter((w) => /^0x[0-9a-fA-F]{40}$/.test(w))
+  .flatMap((wallet) => {
+    // a Polymarket problem must never take the trading agent down
+    try {
+      return [
+        startCopyFollower({
+          wallet,
+          cfg: { ...DEFAULT_COPY, bankroll: Number(env.COPY_BANKROLL ?? DEFAULT_COPY.bankroll), ratio: Number(env.COPY_RATIO ?? DEFAULT_COPY.ratio) },
+          log: (l, m) => void alert(l, m),
+        }),
+      ];
+    } catch (e) {
+      void alert("error", `cópia de ${wallet} não iniciou: ${(e as Error).message}`);
+      return [];
+    }
+  });
+
 let stopping = false;
 const stop = () => {
   stopping = true;
@@ -159,4 +186,6 @@ while (!stopping) {
   if (stopping) break;
   await tick();
 }
+dashboard?.close();
+for (const f of followers) f.stop();
 journal.close();

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crypto-agent</title>
+<style>
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f8f9fb; --line: #e3e6eb; --ink: #14171c; --ink-2: #5b6370; --ink-3: #8b93a0;
+  --up: #0f9d6b; --down: #d6404f; --accent: #3a5bd9; --warn: #b7791f; --warn-bg: #fdf6e7; --chip: #eef1f6;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1014; --panel: #151a20; --panel-2: #1a2028; --line: #262e38; --ink: #e8ecf1; --ink-2: #9aa4b2; --ink-3: #6b7583;
+    --up: #2bc48a; --down: #f0616f; --accent: #7b95ff; --warn: #e0a84a; --warn-bg: #2a2214; --chip: #212833;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1014; --panel: #151a20; --panel-2: #1a2028; --line: #262e38; --ink: #e8ecf1; --ink-2: #9aa4b2; --ink-3: #6b7583;
+  --up: #2bc48a; --down: #f0616f; --accent: #7b95ff; --warn: #e0a84a; --warn-bg: #2a2214; --chip: #212833;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+.brand small { font-weight: 500; color: var(--ink-3); margin-left: 6px; font-size: 12px; }
+.tabs { display: flex; gap: 4px; background: var(--chip); padding: 3px; border-radius: 9px; }
+.tabs button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; border-radius: 7px; font: inherit; font-weight: 600; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.tabs button:disabled { opacity: .35; cursor: default; }
+.spacer { flex: 1; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.dot.on { background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 25%, transparent); }
+.dot.off { background: var(--down); }
+.risk-safe { color: var(--up); } .risk-near_limit, .risk-reduce { color: var(--warn); } .risk-halt, .risk-kill { color: var(--down); }
+.theme { border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); border-radius: 8px; padding: 5px 9px; cursor: pointer; font: inherit; }
+.banner { background: var(--warn-bg); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); color: var(--ink); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+.banner b { color: var(--warn); }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.kpi .l { color: var(--ink-3); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.kpi .v { font: 600 22px/1.2 var(--mono); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .s { color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+.up { color: var(--up); } .down { color: var(--down); }
+.grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.card h2 { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: baseline; gap: 8px; }
+.card h2 span { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink-3); }
+.empty { color: var(--ink-3); padding: 18px 4px; text-align: center; font-size: 13px; }
+svg { display: block; width: 100%; }
+.axis { fill: var(--ink-3); font: 10px var(--mono); }
+.pos { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--panel-2); }
+.pos-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-bottom: 6px; font-size: 13px; }
+.pos-head b { font-size: 15px; }
+.side { font-weight: 700; font-size: 11px; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; }
+.side.long { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
+.side.short { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
+.mono { font-family: var(--mono); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--ink-3); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+.prob { display: flex; height: 8px; width: 120px; border-radius: 4px; overflow: hidden; background: var(--chip); }
+.prob i { display: block; height: 100%; }
+.conf { position: relative; height: 8px; width: 90px; background: var(--chip); border-radius: 4px; }
+.conf i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
+.conf u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .55; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 5px; background: var(--chip); color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.tag.enter { background: color-mix(in srgb, var(--up) 20%, transparent); color: var(--up); font-weight: 700; }
+.tag.exit { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); font-weight: 700; }
+.why { color: var(--ink-3); font-size: 12px; max-width: 360px; }
+.legend { display: flex; gap: 12px; font-size: 11px; color: var(--ink-3); margin-top: 6px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.ev { font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 112px 52px 1fr; gap: 8px; }
+.ev:last-child { border: 0; }
+.lvl-error { color: var(--down); font-weight: 700; } .lvl-warn { color: var(--warn); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--chip); border-radius: 7px; padding: 5px 9px; font-size: 12px; }
+.chip b { font-family: var(--mono); }
+.chip.research { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.foot { color: var(--ink-3); font-size: 12px; text-align: center; margin: 18px 0 6px; }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi .v { font-size: 18px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">crypto-agent<small>painel</small></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="spacer"></div>
+    <span class="pill" id="status"><span class="dot"></span>…</span>
+    <span class="pill" id="risk">risco …</span>
+    <span class="pill" id="next">próximo ciclo …</span>
+    <button class="theme" id="theme" title="Alternar tema">◐</button>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <div id="copyview" hidden></div>
+  <div id="mainview">
+  <section class="kpis" id="kpis"></section>
+  <section class="grid">
+    <div class="card"><h2>Equity <span id="eqsub"></span></h2><div id="equity"></div></div>
+    <div class="card"><h2>Posições abertas <span id="possub"></span></h2><div id="positions"></div></div>
+  </section>
+  <section class="card" style="margin-bottom:14px">
+    <h2>O que o Reflexo está vendo <span id="vsub"></span></h2>
+    <div class="scroll" id="verdicts"></div>
+    <div class="legend"><span><i style="background:var(--up)"></i>P(long)</span><span><i style="background:var(--down)"></i>P(short)</span><span><i style="background:var(--ink-3)"></i>P(neutro)</span><span>▏ marca = limiar de confiança</span></div>
+  </section>
+  <section class="grid">
+    <div class="card"><h2>Trades fechados</h2><div class="scroll" id="trades"></div></div>
+    <div class="card"><h2>Avisos e erros</h2><div id="events"></div></div>
+  </section>
+  <section class="card"><h2>Pesquisa <span id="rsub"></span></h2><div id="research"></div></section>
+  </div>
+  <div class="foot" id="foot">somente leitura · atualiza a cada 10 s · não é recomendação de investimento</div>
+</div>
+<script>
+const MODES = [["paper-sim", "Paper-sim"], ["demo", "Demo"], ["drill", "Exercício"], ["live", "Live"], ["copy", "Polymarket"]];
+const CANDLE = 15 * 60 * 1000;
+let mode = new URLSearchParams(location.search).get("mode") || localStorageGet("mode") || "paper-sim";
+let last = null;
+const candleCache = {};
+
+function localStorageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf = (x, d = 2) => (x == null || !isFinite(x) ? "—" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const px = (x) => (x == null ? "—" : x >= 1000 ? nf(x, 1) : x >= 1 ? nf(x, 4) : nf(x, 6));
+const pct = (x, d = 1) => (x == null || !isFinite(x) ? "—" : nf(x * 100, d) + "%");
+const signed = (x, d = 2) => (x == null || !isFinite(x) ? "—" : (x > 0 ? "+" : "") + nf(x, d));
+const cls = (x) => (x > 0 ? "up" : x < 0 ? "down" : "");
+const hm = (t) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + " s" : s < 3600 ? Math.round(s / 60) + " min" : Math.round(s / 3600) + " h"; };
+
+const RT = { "paper-sim": "Paper-sim", demo: "Demo", drill: "Exercício", live: "Live" };
+const REG = { trending: "tendência", mean_reverting: "lateral", high_vol: "volátil", crisis: "crise" };
+const DIR = { long: "long", short: "short", neutral: "neutro" };
+
+function renderTabs(available) {
+  $("tabs").innerHTML = MODES.map(([m, l]) =>
+    `<button data-m="${m}" aria-pressed="${m === mode}" ${m === "copy" || available.includes(m) ? "" : "disabled title='sem journal ainda'"}>${l}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach((b) => b.onclick = () => { mode = b.dataset.m; localStorageSet("mode", mode); history.replaceState(null, "", "?mode=" + mode); load(); });
+}
+
+function lineChart(points, { h = 190, color = "var(--accent)", fill = true } = {}) {
+  if (points.length < 2) return `<div class="empty">Ainda não há histórico suficiente. Cada ciclo de 15 min adiciona um ponto.</div>`;
+  const W = 640, H = h, P = { l: 56, r: 10, t: 10, b: 22 };
+  const xs = points.map((p) => p.t), ys = points.map((p) => p.v);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+  const pad = (y1 - y0) * 0.1; y0 -= pad; y1 += pad;
+  const x = (t) => P.l + ((t - xs[0]) / (xs.at(-1) - xs[0] || 1)) * (W - P.l - P.r);
+  const y = (v) => P.t + (1 - (v - y0) / (y1 - y0)) * (H - P.t - P.b);
+  const d = points.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + " " + y(p.v).toFixed(1)).join(" ");
+  const ticks = [y0 + pad, (y0 + y1) / 2, y1 - pad];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="gráfico de equity">
+    ${ticks.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text class="axis" x="${P.l - 6}" y="${y(v) + 3}" text-anchor="end">${nf(v, 0)}</text>`).join("")}
+    ${fill ? `<path d="${d} L${x(xs.at(-1))} ${H - P.b} L${x(xs[0])} ${H - P.b} Z" fill="${color}" opacity=".08"/>` : ""}
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    <text class="axis" x="${P.l}" y="${H - 6}">${esc(hm(xs[0]))}</text><text class="axis" x="${W - P.r}" y="${H - 6}" text-anchor="end">${esc(hm(xs.at(-1)))}</text>
+  </svg>`;
+}
+
+function candleChart(cs, pos) {
+  if (!cs || cs.length < 2) return `<div class="empty">carregando preço…</div>`;
+  const W = 520, H = 170, P = { l: 6, r: 104, t: 8, b: 8 };
+  const levels = [pos.entry, pos.stop, pos.tp];
+  let lo = Math.min(...cs.map((c) => c.l), ...levels), hi = Math.max(...cs.map((c) => c.h), ...levels);
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const bw = (W - P.l - P.r) / cs.length;
+  const y = (v) => P.t + (1 - (v - lo) / (hi - lo)) * (H - P.t - P.b);
+  const bars = cs.map((c, i) => {
+    const xc = P.l + i * bw + bw / 2, col = c.c >= c.o ? "var(--up)" : "var(--down)";
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    return `<line x1="${xc}" x2="${xc}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1"/><rect x="${xc - bw * 0.35}" y="${top}" width="${bw * 0.7}" height="${Math.max(1, bot - top)}" fill="${col}"/>`;
+  }).join("");
+  const lvl = (v, label, col, dash) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="${col}" stroke-width="1.3" ${dash ? 'stroke-dasharray="4 3"' : ""}/><text class="axis" x="${W - P.r + 4}" y="${y(v) + 3}" style="fill:${col}">${label} ${px(v)}</text>`;
+  const entryX = P.l + cs.findIndex((c) => c.t + CANDLE >= pos.entryTs) * bw;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="preço com entrada, stop e alvo">
+    ${entryX > P.l ? `<rect x="${entryX}" y="${P.t}" width="${W - P.r - entryX}" height="${H - P.t - P.b}" fill="var(--accent)" opacity=".06"/>` : ""}
+    ${bars}${lvl(pos.tp, "alvo", "var(--up)", true)}${lvl(pos.entry, "entrada", "var(--accent)", false)}${lvl(pos.stop, "stop", "var(--down)", true)}
+  </svg>`;
+}
+
+async function loadCandles(symbol) {
+  const c = candleCache[symbol];
+  if (c && Date.now() - c.at < 60_000) return c.data;
+  try { const data = await (await fetch("/api/candles?symbol=" + symbol)).json(); candleCache[symbol] = { at: Date.now(), data }; return data; } catch { return c?.data; }
+}
+
+function render(s) {
+  renderTabs(s.available);
+  const j = s.journal, hb = s.heartbeat;
+  const running = hb && hb.ts && Date.now() - Date.parse(hb.ts) < 20 * 60 * 1000;
+  const agentMode = hb?.mode;
+  $("status").innerHTML = `<span class="dot ${running ? "on" : "off"}"></span>${running ? `agente rodando · ${esc(RT[agentMode] || agentMode)}` : "agente parado"}${hb?.ts ? ` · ciclo há ${ago(Date.parse(hb.ts))}` : ""}`;
+  const killed = j?.kv?.killLatched;
+  const riskState = mode === agentMode ? hb?.risk : null;
+  $("risk").innerHTML = killed ? `<span class="risk-kill">KILL SWITCH ATIVO</span>` : `risco <span class="risk-${esc(riskState || "safe")}" style="margin-left:4px">${esc(riskState || "—")}</span>`;
+  const nextT = (Math.floor(Date.now() / CANDLE) + 1) * CANDLE + 5000;
+  $("next").textContent = `próximo ciclo em ${Math.max(0, Math.round((nextT - Date.now()) / 60000))} min`;
+
+  const b = $("banner");
+  if (mode === "drill") { b.hidden = false; b.innerHTML = `<b>Exercício:</b> a entrada foi feita com um sinal <b>forçado</b> no Binance Demo (dinheiro fictício) para testar o ciclo de ordens. A saída é gerenciada pelo modelo e pelas regras reais.`; }
+  else if (s.backtest) { b.hidden = false; b.innerHTML = `<b>Backtest:</b> ${esc(s.backtest)}`; }
+  else b.hidden = true;
+
+  if (!j) {
+    $("kpis").innerHTML = ""; ["equity", "positions", "verdicts", "trades", "events"].forEach((id) => $(id).innerHTML = `<div class="empty">Sem journal para ${esc(RT[mode])} ainda.</div>`);
+    renderResearch(s); return;
+  }
+  const eqs = j.equity.map((e) => ({ t: e.ts, v: e.equity }));
+  const eq = eqs.at(-1)?.v;
+  const peak = j.kv.peakEquity ?? eq, dayStart = j.kv.dayStartEquity ?? eq;
+  const today = eq != null && dayStart ? eq - dayStart : null;
+  const dd = peak ? (peak - eq) / peak : null;
+  const realized = j.closed.reduce((a, t) => a + (t.pnl || 0), 0);
+  const unreal = j.open.reduce((a, o) => a + (o.price ? (o.side === "long" ? 1 : -1) * o.qty * (o.price - o.entry) : 0), 0);
+  const wins = j.closed.filter((t) => t.pnl > 0).length;
+  const lim = s.config.risk;
+  $("kpis").innerHTML = [
+    ["Equity", nf(eq), "USDT" + (mode === "paper-sim" || mode === "demo" || mode === "drill" ? " fictício" : "")],
+    ["Resultado hoje", `<span class="${cls(today)}">${signed(today)}</span>`, dayStart ? `${signed(today / dayStart * 100, 2)}% · limite −${lim.dailyLossPct}%` : ""],
+    ["Drawdown", `<span class="${dd > 0 ? "down" : ""}">${pct(dd, 2)}</span>`, `do pico ${nf(peak)} · kill em ${lim.maxDrawdownPct}%`],
+    ["Posições", `${j.open.length}<span style="color:var(--ink-3)">/${lim.maxPositions}</span>`, j.open.length ? `não realizado <span class="${cls(unreal)}">${signed(unreal)}</span>` : "nenhuma aberta"],
+    ["Trades", String(j.closed.length), j.closed.length ? `${wins} ganhos · P&L <span class="${cls(realized)}">${signed(realized)}</span>` : "nenhum fechado"],
+    ["Decisões 24h", String(Object.values(j.counts24h).reduce((a, n) => a + n, 0)), Object.entries(j.counts24h).map(([a, n]) => `${a} ${n}`).join(" · ") || "—"],
+  ].map(([l, v, sub]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join("");
+
+  $("eqsub").textContent = eqs.length ? `${eqs.length} pontos · últimos 14 dias` : "";
+  $("equity").innerHTML = lineChart(eqs);
+
+  $("possub").textContent = j.open.length ? "" : "";
+  if (!j.open.length) $("positions").innerHTML = `<div class="empty">Nenhuma posição aberta.<br>Uma entrada só acontece quando todas as condições do gate passam.</div>`;
+  else {
+    $("positions").innerHTML = j.open.map((o, i) => {
+      const u = o.price ? (o.side === "long" ? 1 : -1) * o.qty * (o.price - o.entry) : null;
+      const risk = o.qty * Math.abs(o.entry - o.stop);
+      return `<div class="pos"><div class="pos-head"><b>${esc(o.symbol)}</b><span class="side ${o.side}">${o.side}</span>
+        <span class="mono">${nf(o.qty, 4)} @ ${px(o.entry)}</span><span>agora <b class="mono">${px(o.price)}</b></span>
+        <span class="mono ${cls(u)}">${signed(u)} USDT (${u != null ? signed(u / risk, 2) : "—"} R)</span>
+        <span style="color:var(--ink-3)">${o.barsHeld}/${s.config.horizon} candles</span></div>
+        <div id="cc${i}">${candleChart(candleCache[o.symbol]?.data, o)}</div></div>`;
+    }).join("");
+    j.open.forEach(async (o, i) => { const cs = await loadCandles(o.symbol); const el = $("cc" + i); if (el) el.innerHTML = candleChart(cs, o); });
+  }
+
+  const th = s.config.minDirectionConfidence;
+  $("vsub").textContent = j.verdicts.length ? `último candle ${hm(j.verdicts[0].ts + CANDLE)} · limiar de confiança ${th} · qualidade mínima ${s.config.minSetupQuality}` : "";
+  $("verdicts").innerHTML = j.verdicts.length ? `<table><thead><tr><th>Ativo</th><th>Regime</th><th>Direção</th><th>Probabilidades</th><th>Confiança</th><th>Setup L/S</th><th>Tóxico</th><th>Ação</th><th>Motivo</th></tr></thead><tbody>${
+    j.verdicts.map((v) => `<tr><td><b>${esc(v.symbol.replace("USDT", ""))}</b></td><td><span class="tag">${esc(REG[v.regime] || v.regime)}</span></td>
+      <td>${esc(DIR[v.choice] || v.choice)}</td>
+      <td><div class="prob" title="long ${pct(v.p_long)} · short ${pct(v.p_short)} · neutro ${pct(v.p_neutral)}"><i style="width:${v.p_long * 100}%;background:var(--up)"></i><i style="width:${v.p_short * 100}%;background:var(--down)"></i><i style="width:${v.p_neutral * 100}%;background:var(--ink-3);opacity:.5"></i></div>
+        <div class="mono" style="font-size:11px;color:var(--ink-3)">${pct(v.p_long, 0)} · ${pct(v.p_short, 0)} · ${pct(v.p_neutral, 0)}</div></td>
+      <td><div class="conf" title="${nf(v.confidence, 3)} (limiar ${th})"><i style="width:${Math.max(0, Math.min(1, v.confidence)) * 100}%"></i><u style="left:${th * 100}%"></u></div><div class="mono" style="font-size:11px;color:var(--ink-3)">${nf(v.confidence, 2)}</div></td>
+      <td class="num">${nf(v.sq_long, 0)} / ${nf(v.sq_short, 0)}</td>
+      <td class="num">${pct(v.toxic_p, 0)}</td>
+      <td><span class="tag ${esc(v.action)}">${esc(v.action)}</span></td>
+      <td class="why">${esc(v.reasons)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Nenhum candle avaliado ainda.</div>`;
+
+  $("trades").innerHTML = j.closed.length ? `<table><thead><tr><th>Fechado</th><th>Ativo</th><th>Lado</th><th>Entrada</th><th>Saída</th><th>P&L</th><th>Motivo</th></tr></thead><tbody>${
+    j.closed.map((t) => `<tr><td>${hm(t.exitTs)}</td><td><b>${esc(t.symbol.replace("USDT", ""))}</b></td><td><span class="side ${t.side}">${t.side}</span></td><td class="num">${px(t.entry)}</td><td class="num">${px(t.exit)}</td><td class="num ${cls(t.pnl)}">${signed(t.pnl)}</td><td class="why">${esc(t.reason)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Nenhum trade fechado ainda.</div>`;
+
+  $("events").innerHTML = j.events.length ? j.events.map((e) => `<div class="ev"><span class="mono" style="color:var(--ink-3)">${hm(e.ts)}</span><span class="lvl-${esc(e.level)}">${esc(e.level)}</span><span>${esc(e.message)}</span></div>`).join("") : `<div class="empty">Nenhum aviso. Tudo certo.</div>`;
+  renderResearch(s);
+}
+
+function renderResearch(s) {
+  const r = s.regime, w = s.watchlist;
+  $("rsub").textContent = s.researchUpdated ? `atualizada ${hm(s.researchUpdated)} · npm run research` : "";
+  if (!r) { $("research").innerHTML = `<div class="empty">Rode npm run research.</div>`; return; }
+  const i = r.inputs;
+  $("research").innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px;font-size:13px">
+      <span>Regime <b>${esc(REG[r.regime] || r.regime)}</b></span><span>Viés <b>${esc(r.bias)}</b></span>
+      <span>BTC <b class="mono">${nf(i.btc.price, 0)}</b> <span class="${cls(i.btc.ret30dPct)}">${signed(i.btc.ret30dPct, 1)}% 30d</span></span>
+      <span>ETH <b class="mono">${nf(i.eth.price, 0)}</b> <span class="${cls(i.eth.ret30dPct)}">${signed(i.eth.ret30dPct, 1)}% 30d</span></span>
+      <span>Dominância BTC <b>${nf(i.btcDominancePct, 1)}%</b></span><span>Stablecoins 30d <b class="${cls(i.stablecoinChange30dPct)}">${signed(i.stablecoinChange30dPct, 2)}%</b></span></div>
+    <div class="chips">${(w?.entries || []).map((e) => `<span class="chip ${e.source}" title="${esc(e.note)}"><b>${esc(e.symbol.replace("USDT", ""))}</b> ${e.source === "research" ? "· finalista" : ""}${e.approvedForLive ? " · ✅ live" : ""}</span>`).join("")}</div>
+    <div class="legend" style="margin-top:8px">Passe o mouse num ativo para ver a tese. Detalhes, bear case e invalidação em research/REPORT.md.</div>`;
+}
+
+const short = (w) => w.slice(0, 6) + "…" + w.slice(-4);
+const ts1000 = (s) => s * 1000;
+
+function copyTable(rows, simulated) {
+  if (!rows.length) return `<div class="empty">Nenhum trade novo da carteira desde que a cópia ao vivo começou. Assim que ela operar, aparece aqui em até 30 s.</div>`;
+  return `<table><thead><tr><th>Quando</th><th>Lado</th><th>Mercado</th><th>Preço trader</th><th>Seu preço</th><th>Diferença</th><th>Valor seu</th><th>Situação</th></tr></thead><tbody>${rows.map((r) => {
+    const tp = r.trader_price ?? r.traderPrice, op = r.our_price ?? r.ourPrice, usd = r.our_usdc ?? r.ourUsdc, side = r.side;
+    const diff = op != null ? (side === "BUY" ? op - tp : tp - op) : null;
+    const st = r.status ?? r.action, why = r.reason;
+    return `<tr><td>${hm(ts1000(r.trader_ts ?? r.ts))}</td><td><span class="side ${side === "BUY" ? "long" : "short"}">${side === "BUY" ? "compra" : "venda"}</span></td>
+      <td class="why" style="color:var(--ink)">${esc(r.title)} <span class="tag">${esc(r.outcome)}</span></td>
+      <td class="num">${nf(tp * 100, 1)}¢</td><td class="num">${op != null ? nf(op * 100, 1) + "¢" : "—"}</td>
+      <td class="num ${diff > 0.0005 ? "down" : ""}">${diff != null ? (diff > 0 ? "+" : "") + nf(diff * 100, 2) + "¢" : "—"}</td>
+      <td class="num">${usd ? nf(usd) : "—"}</td><td>${esc(st)}${why ? `<div class="why">${esc(why)}</div>` : ""}${r.delay_s != null ? `<div class="why">atraso ${r.delay_s}s</div>` : ""}</td></tr>`;
+  }).join("")}</tbody></table>${simulated ? `<div class="legend">Simulação: últimos trades do histórico reproduzidos com atraso de 60 s.</div>` : ""}`;
+}
+
+function renderCopy(c) {
+  $("mainview").hidden = true; const v = $("copyview"); v.hidden = false;
+  $("banner").hidden = false;
+  $("banner").innerHTML = `<b>Polymarket em paper:</b> nenhuma ordem é enviada. A cópia ao vivo usa o livro de ofertas real no momento de cada trade da carteira; a simulação reproduz o histórico com atraso. Não é recomendação de investimento.`;
+  if (!c.wallets.length) { v.innerHTML = `<div class="card"><div class="empty">Nenhuma carteira. Coloque COPY_WALLETS=0x... no .env e rode npm run copy-backfill -- 0x...</div></div>`; return; }
+  v.innerHTML = c.wallets.map((w, wi) => {
+    const st = w.stats, b = w.backfill, L = w.live, kv = L?.kv || {};
+    const bookJ = kv.book, marks = kv.marks || {}, cfg = kv.cfg || b?.cfg || {};
+    const pos = bookJ?.positions || [];
+    const val = pos.reduce((s, p) => s + p.shares * (marks[p.tokenId] ?? p.cost / p.shares), 0);
+    const eq = bookJ ? bookJ.cash + val : null, pnl = eq != null ? eq - cfg.bankroll : null;
+    const fills = L?.fills || [];
+    const copied = fills.filter((f) => f.status !== "pulado").length;
+    const traderPnl = st ? st.all_time_pnl.realized_market_pnl + st.all_time_pnl.unrealized_pnl : null;
+    const pollAgo = kv.lastPoll ? ago(kv.lastPoll) : null;
+    const curve = (b?.curve || []).map((p) => ({ t: ts1000(p.ts), v: p.realized }));
+    const bc = b?.copy;
+    return `
+    <div class="card" style="margin-bottom:14px"><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center">
+      <b style="font-size:16px">Copiando ${esc(short(w.wallet))}</b>
+      <a href="https://polymarket.com/profile/${esc(w.wallet)}" target="_blank" rel="noopener" style="color:var(--accent)">perfil no Polymarket ↗</a>
+      <span class="pill"><span class="dot ${w.following && kv.lastPoll && Date.now() - kv.lastPoll < 5 * 60_000 ? "on" : "off"}"></span>${w.following ? (pollAgo ? `ao vivo · checou há ${pollAgo}` : "ao vivo · iniciando") : "só simulação"}</span>
+      ${kv.startedAt ? `<span class="pill">seguindo desde ${hm(kv.startedAt)}</span>` : ""}
+      <span class="pill">banca ${nf(cfg.bankroll, 0)} · ${nf((cfg.ratio || 0) * 100, 0)}% de cada trade · taxa ${nf(cfg.feePct, 1)}%</span></div></div>
+    <section class="kpis">
+      ${[["Cópia ao vivo", eq != null ? nf(eq) : "—", "USDC fictício"],
+         ["P&L ao vivo", `<span class="${cls(pnl)}">${signed(pnl)}</span>`, eq != null ? `${signed(pnl / cfg.bankroll * 100, 2)}% da banca` : "aguardando"],
+         ["Posições", String(pos.length), pos.length ? `valor ${nf(val)}` : "nenhuma"],
+         ["Trades vistos", String(fills.length), `${copied} copiados · ${fills.length - copied} pulados`],
+         ["Simulação histórica", bc ? `<span class="${cls(bc.pnl)}">${signed(bc.pnl)}</span>` : "—", bc ? `${signed(bc.pnl / bc.startEquity * 100, 1)}% · ${bc.copied} trades` : "rode copy-backfill"],
+         ["P&L do trader", traderPnl != null ? `<span class="${cls(traderPnl)}">${signed(traderPnl, 0)}</span>` : "—", st ? `maior ganho ${nf(st.biggest_win, 0)}` : ""],
+        ].map(([l, x, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${x}</div><div class="s">${s}</div></div>`).join("")}
+    </section>
+    <section class="grid">
+      <div class="card"><h2>Simulação: se você tivesse copiado <span>${b ? `${new Date(b.period.from * 1000).toLocaleDateString("pt-BR")} a ${new Date(b.period.to * 1000).toLocaleDateString("pt-BR")}` : ""}</span></h2>
+        ${b ? `${lineChart(curve, { color: bc.pnl >= 0 ? "var(--up)" : "var(--down)" })}
+        <div class="legend">Linha = P&L realizado da cópia ao longo do tempo (sem marcar posições abertas).</div>
+        <table style="margin-top:8px"><tbody>
+          <tr><td>Trades do trader</td><td class="num">${b.trader.trades.toLocaleString("pt-BR")}</td></tr>
+          <tr><td>"Cópia perfeita" (P&L do trader × ${cfg.ratio})</td><td class="num ${cls(bc.perfectCopyPnl)}">${signed(bc.perfectCopyPnl)}</td></tr>
+          <tr><td><b>Sua cópia simulada</b></td><td class="num ${cls(bc.pnl)}"><b>${signed(bc.pnl)}</b></td></tr>
+          <tr><td>realizado / aberto marcado no bid</td><td class="num">${signed(bc.realized)} / ${signed(bc.unrealizedMarked)}</td></tr>
+          <tr><td>Custo do atraso + spread</td><td class="num down">−${nf(bc.slippageUsdc)}</td></tr>
+          <tr><td>Taxas (0,5%)</td><td class="num down">−${nf(bc.fees)}</td></tr>
+          <tr><td>Copiados / pulados</td><td class="num">${bc.copied} / ${bc.skipped}</td></tr>
+          <tr><td>Por que pulou</td><td class="why">${esc(Object.entries(bc.skipReasons).map(([k, n]) => `${k}: ${n}`).join("; ") || "—")}</td></tr>
+        </tbody></table>` : `<div class="empty">Rode <span class="mono">npm run copy-backfill -- ${esc(w.wallet)}</span></div>`}
+      </div>
+      <div class="card"><h2>Posições da cópia ao vivo</h2>${pos.length ? `<div class="scroll"><table><thead><tr><th>Mercado</th><th>Cotas</th><th>Custo médio</th><th>Bid agora</th><th>P&L</th></tr></thead><tbody>${pos.map((p) => {
+          const m = marks[p.tokenId], avg = p.cost / p.shares, u = m != null ? p.shares * m - p.cost : null;
+          return `<tr><td class="why" style="color:var(--ink)">${esc(p.title)} <span class="tag">${esc(p.outcome)}</span></td><td class="num">${nf(p.shares, 1)}</td><td class="num">${nf(avg * 100, 1)}¢</td><td class="num">${m != null ? nf(m * 100, 1) + "¢" : "—"}</td><td class="num ${cls(u)}">${signed(u)}</td></tr>`;
+        }).join("")}</tbody></table></div>` : `<div class="empty">Nenhuma posição ainda. A cópia ao vivo só entra em trades <b>novos</b> da carteira, feitos depois que ela começou a seguir.</div>`}
+        ${(L?.settlements || []).length ? `<h2 style="margin-top:14px">Mercados resolvidos</h2><table><tbody>${L.settlements.map((s) => `<tr><td class="why" style="color:var(--ink)">${esc(s.title)} <span class="tag">${esc(s.outcome)}</span></td><td>${s.final_price === 1 ? "ganhou" : "perdeu"}</td><td class="num ${cls(s.pnl)}">${signed(s.pnl)}</td></tr>`).join("")}</tbody></table>` : ""}
+      </div>
+    </section>
+    <section class="card" style="margin-bottom:14px"><h2>Trades da carteira e o que a cópia fez <span>${fills.length ? "ao vivo" : "nenhum ao vivo ainda · mostrando a simulação"}</span></h2>
+      <div class="scroll">${fills.length ? copyTable(fills, false) : copyTable(b?.recent || [], true)}</div></section>`;
+  }).join("");
+  $("foot").textContent = `somente leitura · atualizado ${new Date().toLocaleTimeString("pt-BR")} · atualiza a cada 10 s · não é recomendação de investimento`;
+}
+
+async function load() {
+  try {
+    if (mode === "copy") {
+      const [c, s] = await Promise.all([(await fetch("/api/copy")).json(), (await fetch("/api/state?mode=paper-sim")).json()]);
+      renderTabs(s.available);
+      const hb = s.heartbeat, running = hb && hb.ts && Date.now() - Date.parse(hb.ts) < 20 * 60 * 1000;
+      $("status").innerHTML = `<span class="dot ${running ? "on" : "off"}"></span>${running ? "agente rodando" : "agente parado"}`;
+      $("risk").textContent = "Polymarket · paper"; $("next").textContent = "checa a carteira a cada 30 s";
+      renderCopy(c); return;
+    }
+    $("mainview").hidden = false; $("copyview").hidden = true;
+    const s = await (await fetch("/api/state?mode=" + encodeURIComponent(mode))).json();
+    if (s.error) throw new Error(s.error);
+    last = s; render(s);
+    $("foot").textContent = `somente leitura · atualizado ${new Date().toLocaleTimeString("pt-BR")} · atualiza a cada 10 s · não é recomendação de investimento`;
+  } catch (e) { $("foot").textContent = "sem conexão com o painel: " + e.message; }
+}
+
+const themeBtn = $("theme");
+const saved = localStorageGet("theme"); if (saved) document.documentElement.dataset.theme = saved;
+themeBtn.onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "light" : "dark"; localStorageSet("theme", document.documentElement.dataset.theme);
+};
+load(); setInterval(load, 10_000);
+</script>
+</body>
+</html>
