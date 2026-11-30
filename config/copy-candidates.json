@@ -1,0 +1,14 @@
+{
+  "note": "Carteiras públicas para auditar. As 8 primeiras vêm do ranking Discover do Polycopy (29/11/2026; duas do top 10 apareciam truncadas e ficaram de fora). Edite à vontade e rode npm run copy-audit.",
+  "wallets": [
+    { "wallet": "0xd52b8dcb4b812c4056faf41164a6f6c73f4c5c72", "label": "TBill1", "source": "Polycopy Discover #1" },
+    { "wallet": "0xdd33bb0f7168462e5c3f9a564a4477650dd441ea", "label": "lhui", "source": "Polycopy Discover #2" },
+    { "wallet": "0xa991049a265f0f29f8a1a8856b170ad799c10935", "label": "Betyourself", "source": "Polycopy Discover #3" },
+    { "wallet": "0x38f50488b14a87769e0c5cd6c514b6c2e8ec6824", "label": "smellyEllie", "source": "Polycopy Discover #6" },
+    { "wallet": "0x482acc0c3c6268a16482953be000b2b46cccc85d", "label": "Smallcoins", "source": "Polycopy Discover #7" },
+    { "wallet": "0xfa3b313affbcbd34120f4a2f63bf2897e9ea59ce", "label": "tuesdaycoffee", "source": "Polycopy Discover #8" },
+    { "wallet": "0x3dca854f147d9b9ecc56d37800f36b347ce23c13", "label": "User982751655", "source": "Polycopy Discover #9" },
+    { "wallet": "0x9cdda449d7cedf1072d74982a5dc2349df3d3e97", "label": "Robbb", "source": "Polycopy Discover #10" },
+    { "wallet": "0xb392b0234600393289f7a5a0dc32af604ea0fc73", "label": "Berkaja", "source": "link do usuário" }
+  ]
+}

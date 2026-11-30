@@ -111,6 +111,18 @@ export async function tokenInfo(tokenId: string): Promise<TokenInfo | null> {
   return j.data?.[0] ?? null;
 }
 
+/** When a market (condition) resolved and what each outcome token paid. */
+export async function marketResolution(conditionId: string): Promise<{ resolvedAt: number | null; final: Record<string, number> }> {
+  const r = await getJson<{ data: { status: string; last_update_timestamp: string }[] | null }>(`${DATA}/resolutions?condition=${conditionId}`);
+  const row = (r.data ?? []).find((x) => x.status === "resolved");
+  if (!row) return { resolvedAt: null, final: {} };
+  const t = await getJson<{ data: TokenInfo[] | null }>(`${DATA}/tokens?condition=${conditionId}`);
+  const final: Record<string, number> = {};
+  for (const k of t.data ?? []) if (k.resolved && k.final_price != null) final[k.token_id] = Number(k.final_price);
+  if (Object.keys(final).length === 0) return { resolvedAt: null, final: {} };
+  return { resolvedAt: Number(row.last_update_timestamp), final };
+}
+
 /** First price at or after `at` (epoch s), from 1-minute history. Null if none. */
 export async function priceAt(tokenId: string, at: number): Promise<number | null> {
   const j = await getJson<{ data: { timestamp: number; price: number }[] | null }>(

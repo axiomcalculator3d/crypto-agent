@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { copyJournalPath, openCopyJournal } from "../copy/live.ts";
 import { userStats } from "../copy/polymarket.ts";
+import { parseCopyWallets } from "../copy/wallets.ts";
 import { createServer, type Server } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { loadConfigFile } from "../config.ts";
@@ -127,11 +128,24 @@ async function cachedStats(wallet: string) {
   return v;
 }
 
+let geoCache: { at: number; v: { blocked: boolean; country: string; region: string } | null } | null = null;
+/** Polymarket's own answer on whether this connection may open positions (cached 1 h). */
+async function geoblock() {
+  if (geoCache && Date.now() - geoCache.at < 3600_000) return geoCache.v;
+  let v = null;
+  try {
+    const r = await fetch("https://polymarket.com/api/geoblock", { signal: AbortSignal.timeout(8_000) });
+    const j = (await r.json()) as { blocked: boolean; country: string; region: string };
+    v = { blocked: Boolean(j.blocked), country: String(j.country), region: String(j.region) };
+  } catch {}
+  geoCache = { at: Date.now(), v };
+  return v;
+}
+
 /** Polymarket paper-copy state for every followed or backfilled wallet. */
 export async function copyState() {
-  const wallets = new Set<string>(
-    (process.env.COPY_WALLETS ?? "").split(",").map((w) => w.trim().toLowerCase()).filter((w) => /^0x[0-9a-f]{40}$/.test(w)),
-  );
+  const followed = new Map(parseCopyWallets(process.env.COPY_WALLETS, Number(process.env.COPY_RATIO ?? 0.02)).map((w) => [w.wallet, w.ratio]));
+  const wallets = new Set<string>(followed.keys());
   if (existsSync("reports")) for (const f of readdirSync("reports")) {
     const m = f.match(/^copy-(0x[0-9a-f]{40})\.json$/);
     if (m) wallets.add(m[1]!);
@@ -155,9 +169,9 @@ export async function copyState() {
         db.close();
       }
     }
-    out.push({ wallet, stats: await cachedStats(wallet), backfill, live, following: (process.env.COPY_WALLETS ?? "").toLowerCase().includes(wallet) });
+    out.push({ wallet, stats: await cachedStats(wallet), backfill, live, following: followed.has(wallet), ratio: followed.get(wallet) ?? null });
   }
-  return { wallets: out };
+  return { wallets: out, geoblock: await geoblock(), audit: readJson<unknown>("reports/copy-audit.json", null) };
 }
 
 async function candles(symbol: string) {

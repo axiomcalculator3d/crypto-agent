@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CopyBook, DEFAULT_COPY, delayedFillPrice, type TraderTrade, walkBook } from "../src/copy/engine.ts";
+import { CopyBook, DEFAULT_COPY, delayedFillPrice, type TraderTrade, venueFee, venueFeeRate, walkBook } from "../src/copy/engine.ts";
 
-const cfg = { ...DEFAULT_COPY, bankroll: 1000, feePct: 0 };
+const cfg = { ...DEFAULT_COPY, bankroll: 1000, feePct: 0, venueFees: false };
 const tt = (o: Partial<TraderTrade>): TraderTrade => ({
   id: "x", ts: 0, side: "BUY", tokenId: "T", conditionId: "C", size: 1000, price: 0.2, title: "m", outcome: "Yes", slug: "s", ...o,
 });
@@ -81,6 +81,15 @@ describe("CopyBook", () => {
     const c = CopyBook.fromJSON(cfg, JSON.parse(JSON.stringify(b.toJSON())));
     expect(c.equity()).toBeCloseTo(b.equity(), 9);
     expect(c.traderShares.get("T")).toBe(1000);
+  });
+});
+
+describe("venue fee", () => {
+  it("crypto 1%, sports and others 5%, scaled by p(1-p)", () => {
+    expect(venueFeeRate("Will Bitcoin dip to $50,000 by December 31, 2026?")).toBe(0.01);
+    expect(venueFeeRate("Will Real Madrid CF win on 2026-10-14?")).toBe(0.05);
+    expect(venueFeeRate("Bitcoin Up or Down - 15 min")).toBe(0.05);
+    expect(venueFee("Spread: Yongin FC (-1.5)", 100, 0.2)).toBeCloseTo(100 * 0.05 * 0.2 * 0.8, 9);
   });
 });
 

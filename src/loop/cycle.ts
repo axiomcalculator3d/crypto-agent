@@ -159,9 +159,17 @@ export async function runCycle(d: CycleDeps): Promise<CycleResult> {
   for (const sym of d.symbols) {
     const t = j.findOpenTrade(sym);
     if (t && !positions.some((p) => p.symbol === sym)) {
-      const px = data.get(sym)?.candles.at(-1)?.c ?? t.entry;
-      j.closeTrade(t.id, px, now, (t.side === "long" ? 1 : -1) * t.qty * (px - t.entry), "closed on exchange (stop/target)");
-      note(sym, "closed", "closed on exchange");
+      // prefer the exchange's real fills; fall back to the last close only if they are unavailable
+      let fill: { price: number; ts: number; pnl: number | null } | null = null;
+      try {
+        fill = ex.exitFill ? await ex.exitFill(sym, t.side, t.entryTs - CANDLE_MS) : null;
+      } catch (e) {
+        warn(`não consegui ler a saída real de ${sym}: ${(e as Error).message}`);
+      }
+      const px = fill?.price ?? data.get(sym)?.candles.at(-1)?.c ?? t.entry;
+      const pnl = fill?.pnl ?? (t.side === "long" ? 1 : -1) * t.qty * (px - t.entry);
+      j.closeTrade(t.id, px, fill?.ts ?? now, pnl, fill ? "closed on exchange (stop/target)" : "closed on exchange (preço estimado)");
+      note(sym, "closed", `closed on exchange @ ${px}`);
     }
   }
 

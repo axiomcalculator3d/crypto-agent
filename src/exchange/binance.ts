@@ -150,6 +150,18 @@ export class BinanceExchange implements Exchange {
   placeTakeProfit = (symbol: string, posSide: Side, price: number, clientId: string) =>
     this.algo(symbol, posSide, "TAKE_PROFIT_MARKET", price, clientId);
 
+  async exitFill(symbol: string, side: Side, since: number) {
+    const trades = await this.ex.fetchMyTrades(this.sym(symbol), since);
+    const closing = trades.filter((t) => t.side === (side === "long" ? "sell" : "buy"));
+    if (closing.length === 0) return null;
+    const qty = closing.reduce((s, t) => s + Number(t.amount), 0);
+    const price = closing.reduce((s, t) => s + Number(t.amount) * Number(t.price), 0) / qty;
+    // realizedPnl from Binance excludes fees; subtract the fees of every fill in the trade
+    const realized = closing.reduce((s, t) => s + Number((t.info as { realizedPnl?: string }).realizedPnl ?? 0), 0);
+    const fees = trades.reduce((s, t) => s + Number(t.fee?.cost ?? 0), 0);
+    return { price, ts: Number(closing.at(-1)!.timestamp), pnl: realized - fees };
+  }
+
   async cancelProtection(symbol: string): Promise<void> {
     await (this.ex as unknown as { fapiPrivateDeleteAlgoOpenOrders(p: object): Promise<unknown> }).fapiPrivateDeleteAlgoOpenOrders({ symbol });
   }

@@ -34,6 +34,11 @@ export interface Exchange {
   placeStop(symbol: string, posSide: Side, price: number, clientId: string): Promise<void>;
   placeTakeProfit(symbol: string, posSide: Side, price: number, clientId: string): Promise<void>;
   cancelProtection(symbol: string): Promise<void>;
+  /**
+   * Real exit of a position the exchange closed by itself (stop/target): volume-weighted fill
+   * price of the closing fills since `since` (ms) and the net P&L including fees, if known.
+   */
+  exitFill?(symbol: string, side: Side, since: number): Promise<{ price: number; ts: number; pnl: number | null } | null>;
   /** Simulated exchanges process stops/targets/funding up to the latest candles here. */
   settle?(symbol: string, candles: Candle[], funding: FundingPoint[]): Promise<{ closed: { side: Side; qty: number; price: number; reason: string; ts: number }[] }>;
 }

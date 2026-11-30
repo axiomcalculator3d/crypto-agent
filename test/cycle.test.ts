@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.ts";
-import type { MarketRules } from "../src/exchange/Exchange.ts";
+import type { Exchange, MarketRules } from "../src/exchange/Exchange.ts";
 import { type MarketData, PaperSimExchange } from "../src/exchange/paperSim.ts";
 import { FEATURE_NAMES, WARMUP } from "../src/features/features.ts";
 import { Journal } from "../src/journal/journal.ts";
@@ -138,6 +138,20 @@ describe("cycle", () => {
     deps.model = fixedModel("neutral");
     await runCycle(deps);
     expect(calls).toEqual(["cancel", "stop", "tp"]);
+  });
+
+  it("a position closed by the exchange is journaled with the real fill, not an estimate", async () => {
+    const { deps, ex, journal } = setup();
+    await runCycle(deps);
+    const t = journal.findOpenTrade("BTCUSDT")!;
+    // the exchange closed it on its own (stop on mark price) and reports the real fill
+    (ex as unknown as { save(s: unknown): void }).save({ cash: 10_000, positions: {} });
+    (ex as unknown as { exitFill: Exchange["exitFill"] }).exitFill = async () => ({ price: t.entry - 1, ts: 123, pnl: -9.55 });
+    deps.model = fixedModel("neutral");
+    await runCycle(deps);
+    const c = journal.closedTradesSince(0)[0]!;
+    expect(c.pnl).toBe(-9.55);
+    expect(c.reason).toBe("closed on exchange (stop/target)");
   });
 
   it("neutral model never trades", async () => {

@@ -8,6 +8,7 @@ import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { CopyBook, type CopyCfg, type TraderTrade, walkBook } from "./engine.ts";
 import { orderBook, tokenInfo, walletPositions, walletTrades } from "./polymarket.ts";
+import { QUALITY_FILTERS } from "./simulate.ts";
 
 type Log = (level: "info" | "warn" | "error", msg: string) => void;
 
@@ -71,8 +72,22 @@ export function startCopyFollower(opts: { wallet: string; cfg: CopyCfg; log: Log
       const ob = await orderBook(t.tokenId);
       if (!ob) record(t, "pulado", {}, "sem livro de ofertas");
       else if (plan.action === "buy") {
-        const f = walkBook(ob.asks, "buy", { usdc: plan.usdc });
-        if (f.shares <= 0) record(t, "pulado", {}, "sem liquidez");
+        // same quality filters as the simulation (src/copy/simulate.ts)
+        const q = QUALITY_FILTERS;
+        const bestAsk = ob.asks.length ? Math.min(...ob.asks.map((a) => a.price)) : null;
+        const posCost = book.positions.get(t.tokenId)?.cost ?? 0;
+        const marks = new Map(Object.entries(get<Record<string, number>>("marks", {})));
+        const eq = book.equity(marks);
+        const peak = Math.max(opts.cfg.bankroll, (db.prepare("SELECT MAX(equity) AS m FROM equity").get() as { m: number | null }).m ?? 0);
+        const usdc = Math.min(plan.usdc, q.maxMarketPct! * opts.cfg.bankroll - posCost);
+        let why: string | null = null;
+        if ((peak - eq) / peak > q.maxDrawdown!) why = `filtro: drawdown da cópia > ${q.maxDrawdown! * 100}%`;
+        else if (t.price < q.minPrice! || t.price > q.maxPrice!) why = "filtro: preço fora de 3¢–97¢";
+        else if (bestAsk != null && bestAsk - t.price > q.maxPriceMove!) why = `filtro: preço andou ${((bestAsk - t.price) * 100).toFixed(1)}¢`;
+        else if (usdc < opts.cfg.minUsdc) why = "filtro: limite por mercado";
+        const f = why ? null : walkBook(ob.asks, "buy", { usdc });
+        if (why) record(t, "pulado", {}, why);
+        else if (!f || f.shares <= 0) record(t, "pulado", {}, "sem liquidez");
         else {
           book.buy(t, f.shares, f.avgPrice);
           record(t, f.partial ? "parcial" : "copiado", { price: f.avgPrice, shares: f.shares, usdc: f.usdc });

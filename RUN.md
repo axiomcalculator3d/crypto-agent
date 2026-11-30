@@ -42,8 +42,12 @@ O agente também copia, só no papel, as carteiras do Polymarket listadas em `CO
 
 - **Ao vivo:** a cada 30 s ele confere se a carteira fez um trade novo. Se fez, copia 2% do valor (`COPY_RATIO`), com no máximo 5% da banca (`COPY_BANKROLL`, padrão 5.000) por trade, pelo livro de ofertas real naquele momento. Vendas são copiadas na mesma proporção que o trader vendeu. Quando o mercado resolve, ganhadores pagam $1 e perdedores $0. Só copia trades **novos**, feitos depois que começou a seguir.
 - **Simulação do histórico:** `npm run copy-backfill -- 0xCARTEIRA` reproduz todos os trades da carteira com 60 s de atraso, preço nunca melhor que o do trader, 0,5¢ de spread e a taxa de 0,5% do Polycopy. O resultado sai em `reports/copy-<carteira>.md`.
+- **Auditoria de candidatos:** `npm run copy-audit` lê `config/copy-candidates.json` e simula a cópia de cada carteira nos últimos 180 dias. Os 120 dias mais antigos são a **seleção**: aprova quem fez ≥ 20 cópias, P&L > 0 e drawdown ≤ 30%. Os 60 dias finais são o **teste**: não entram na decisão, só mostram o que aconteceu depois. Resultado em `reports/copy-audit.md`.
+- **Custos simulados:** atraso de 60 s, preço nunca melhor que o do trader + 0,5¢, taxa de 0,5% do Polycopy, taxa de taker do Polymarket (5% × p × (1−p) por cota em esportes e na maioria das categorias, 1% em cripto). Mercados pagam $1/$0 na data em que resolveram.
+- **Filtros de qualidade** (simulação e ao vivo): pula a compra se o preço andou mais de 2¢, se o preço está fora de 3¢–97¢, se passa de 10% da banca num mercado, ou se a cópia caiu 30% do pico.
 - **Painel:** aba **Polymarket** em http://localhost:8787
 - **Seguir outra carteira:** acrescente o endereço em `COPY_WALLETS` (separe com vírgula), rode o `copy-backfill` dela e reinicie o agente.
+- **Proporção por carteira:** `0xCARTEIRA:0.52` copia 52% de cada trade daquela carteira; sem `:` vale o `COPY_RATIO`. Os 4 aprovados na auditoria usam a proporção dela (≈ US$ 25 por trade típico do trader). Cada carteira tem a sua banca fictícia de `COPY_BANKROLL`.
 
 ## O que olhar
 

@@ -28,11 +28,13 @@ export interface CopyCfg {
   minUsdc: number;
   /** Fee on each fill, % (Polycopy charges 0.5%). */
   feePct: number;
+  /** Charge Polymarket's taker fee on every copy (see venueFee). */
+  venueFees: boolean;
   /** Seconds between the trader's fill and ours. */
   delaySec: number;
 }
 
-export const DEFAULT_COPY: CopyCfg = { bankroll: 5000, ratio: 0.02, maxTradePct: 0.05, minUsdc: 1, feePct: 0.5, delaySec: 60 };
+export const DEFAULT_COPY: CopyCfg = { bankroll: 5000, ratio: 0.02, maxTradePct: 0.05, minUsdc: 1, feePct: 0.5, venueFees: true, delaySec: 60 };
 
 export interface Pos {
   tokenId: string;
@@ -128,7 +130,7 @@ export class CopyBook {
   buy(t: Pick<TraderTrade, "tokenId" | "title" | "outcome" | "slug">, shares: number, price: number): void {
     if (shares <= 0) return;
     const gross = shares * price;
-    const fee = (gross * this.cfg.feePct) / 100;
+    const fee = (gross * this.cfg.feePct) / 100 + (this.cfg.venueFees ? venueFee(t.title, shares, price) : 0);
     this.cash -= gross + fee;
     this.fees += fee;
     const p = this.positions.get(t.tokenId) ?? { tokenId: t.tokenId, title: t.title, outcome: t.outcome, slug: t.slug, shares: 0, cost: 0 };
@@ -142,7 +144,7 @@ export class CopyBook {
     if (!p || shares <= 0) return 0;
     const q = Math.min(shares, p.shares);
     const gross = q * price;
-    const fee = (gross * this.cfg.feePct) / 100;
+    const fee = (gross * this.cfg.feePct) / 100 + (this.cfg.venueFees ? venueFee(p.title, q, price) : 0);
     const basis = p.cost * (q / p.shares);
     const pnl = gross - fee - basis;
     this.cash += gross - fee;
@@ -190,6 +192,19 @@ export class CopyBook {
     return b;
   }
 }
+
+/**
+ * Polymarket's taker fee (a copier always takes liquidity): shares × rate × p × (1 − p).
+ * Rate by category per docs.polymarket.com/trading/fees: crypto 1% (5m/15m up-down 5%), geopolitics 0,
+ * most others 5%. Unknown categories use 5% (conservative).
+ */
+export function venueFeeRate(title: string): number {
+  const t = title.toLowerCase();
+  if (/up or down/.test(t) && /\b(5|15) ?(m|min)/.test(t)) return 0.05;
+  if (/bitcoin|btc|ethereum|\beth\b|solana|\bsol\b|xrp|dogecoin|crypto|bnb/.test(t)) return 0.01;
+  return 0.05;
+}
+export const venueFee = (title: string, shares: number, price: number) => shares * venueFeeRate(title) * price * (1 - price);
 
 /** Backfill fill price: never better than the trader, plus half a cent of spread. */
 export function delayedFillPrice(side: "BUY" | "SELL", traderPrice: number, marketPriceAfterDelay: number | null): number {

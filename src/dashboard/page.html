@@ -303,14 +303,53 @@ function copyTable(rows, simulated) {
   }).join("")}</tbody></table>${simulated ? `<div class="legend">Simulação: últimos trades do histórico reproduzidos com atraso de 60 s.</div>` : ""}`;
 }
 
+function spark(curve, cutoff) {
+  if (!curve || curve.length < 2) return "";
+  const W = 160, H = 36, xs = curve.map((p) => p.ts), ys = curve.map((p) => p.pnl);
+  const x0 = xs[0], x1 = xs.at(-1) || x0 + 1; let y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys); if (y1 - y0 < 1e-9) y1 = y0 + 1;
+  const X = (t) => ((t - x0) / (x1 - x0 || 1)) * W, Y = (v) => H - 2 - ((v - y0) / (y1 - y0)) * (H - 4);
+  const d = curve.map((p, i) => (i ? "L" : "M") + X(p.ts).toFixed(1) + " " + Y(p.pnl).toFixed(1)).join(" ");
+  const col = ys.at(-1) >= 0 ? "var(--up)" : "var(--down)";
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>${cutoff > x0 && cutoff < x1 ? `<line x1="${X(cutoff)}" x2="${X(cutoff)}" y1="0" y2="${H}" stroke="var(--ink-3)" stroke-dasharray="2 2"/>` : ""}<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`;
+}
+
+function renderAudit(a) {
+  if (!a) return `<section class="card"><h2>Auditoria de traders</h2><div class="empty">Rode <span class="mono">npm run copy-audit</span> para avaliar os candidatos de config/copy-candidates.json.</div></section>`;
+  const s = a.summary, day = (t) => new Date(t * 1000).toLocaleDateString("pt-BR");
+  return `<section class="card" style="margin-bottom:14px"><h2>Auditoria de traders <span>${a.done === false ? `<b style="color:var(--warn)">em andamento: ${a.progress.done} de ${a.progress.total} traders</b> · ` : ""}atualizada ${hm(Date.parse(a.generatedAt))} · npm run copy-audit</span></h2>
+    <div style="font-size:13px;margin-bottom:10px">
+      <b>Seleção</b> ${day(a.window.start)}–${day(a.window.cutoff)} decide com regra fixa (≥ ${a.rule.minCopied} cópias, P&L &gt; 0, DD ≤ ${a.rule.maxDrawdownPct}%).
+      <b>Teste</b> ${day(a.window.cutoff)}–${day(a.window.end)} mostra o que aconteceu depois, sem ter sido usado para decidir.
+      Banca ${nf(a.bankrollPerTrader, 0)} por trader, compra típica dele vira ~US$ ${a.targetTradeUsdc}, filtros ligados.
+    </div>
+    <div class="chips" style="margin-bottom:10px">
+      <span class="chip"><b>${s.approved}</b> de ${s.candidates} aprovados</span>
+      <span class="chip">aprovados positivos no teste: <b>${s.approvedPositiveInTest}</b>/${s.approved}</span>
+      <span class="chip">reprovados positivos no teste: <b>${s.rejectedPositiveInTest}</b></span>
+      <span class="chip">P&L médio no teste: aprovados <b class="${cls(s.avgTestPnlApproved)}">${signed(s.avgTestPnlApproved, 0)}</b> · reprovados <b class="${cls(s.avgTestPnlRejected)}">${signed(s.avgTestPnlRejected, 0)}</b></span>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Trader</th><th>Trades sel/teste</th><th>Seleção P&L</th><th>DD</th><th>Cópias</th><th>Veredito</th><th>Teste P&L</th><th>DD</th><th>Curva (linha = corte)</th></tr></thead><tbody>${
+      a.traders.map((x) => x.error ? `<tr><td><b>${esc(x.label)}</b></td><td colspan="8" class="why">erro: ${esc(x.error)}</td></tr>` : `<tr>
+        <td><b>${esc(x.label)}</b><div class="why"><a href="https://polymarket.com/profile/${esc(x.wallet)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(short(x.wallet))}</a> · ${esc(x.source)}</div></td>
+        <td class="num">${x.selTrades}/${x.testTrades}</td>
+        <td class="num ${cls(x.selection.pnl)}">${signed(x.selection.pnl, 0)}</td><td class="num">${nf(x.selection.maxDrawdownPct, 0)}%</td><td class="num">${x.selection.copied}</td>
+        <td>${x.approved ? `<span class="tag enter">aprovado</span>` : `<span class="tag">reprovado</span><div class="why">${esc(x.reasons.join("; "))}</div>`}</td>
+        <td class="num ${cls(x.test.pnl)}">${signed(x.test.pnl, 0)}</td><td class="num">${nf(x.test.maxDrawdownPct, 0)}%</td>
+        <td>${spark(x.curve, a.window.cutoff)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="legend">Uma aprovação na seleção só vale se se repetir no teste. Poucos meses de teste ainda são pouca evidência.</div></section>`;
+}
+
 function renderCopy(c) {
   $("mainview").hidden = true; const v = $("copyview"); v.hidden = false;
   $("banner").hidden = false;
-  $("banner").innerHTML = `<b>Polymarket em paper:</b> nenhuma ordem é enviada. A cópia ao vivo usa o livro de ofertas real no momento de cada trade da carteira; a simulação reproduz o histórico com atraso. Não é recomendação de investimento.`;
+  const g = c.geoblock;
+  $("banner").innerHTML = `<b>Polymarket em paper:</b> nenhuma ordem é enviada. A cópia ao vivo usa o livro de ofertas real no momento de cada trade da carteira; a simulação reproduz o histórico com atraso. Não é recomendação de investimento.` +
+    (g ? `<div style="margin-top:6px">${g.blocked ? `<b style="color:var(--down)">Sua região (${esc(g.country)}-${esc(g.region)}) está restrita pelo Polymarket:</b> não é permitido abrir posições com dinheiro real daqui, nem pelo site nem pela API. Por isso este bot opera só em paper.` : `Região ${esc(g.country)}-${esc(g.region)}: o Polymarket não bloqueia esta conexão.`}</div>` : "");
   if (!c.wallets.length) { v.innerHTML = `<div class="card"><div class="empty">Nenhuma carteira. Coloque COPY_WALLETS=0x... no .env e rode npm run copy-backfill -- 0x...</div></div>`; return; }
-  v.innerHTML = c.wallets.map((w, wi) => {
+  v.innerHTML = renderAudit(c.audit) + c.wallets.map((w, wi) => {
     const st = w.stats, b = w.backfill, L = w.live, kv = L?.kv || {};
-    const bookJ = kv.book, marks = kv.marks || {}, cfg = kv.cfg || b?.cfg || {};
+    const bookJ = kv.book, marks = kv.marks || {}, cfg = kv.cfg || b?.cfg || { bankroll: 5000, ratio: w.ratio || 0, feePct: 0.5 };
+    const aud = (c.audit?.traders || []).find((t) => t.wallet === w.wallet);
     const pos = bookJ?.positions || [];
     const val = pos.reduce((s, p) => s + p.shares * (marks[p.tokenId] ?? p.cost / p.shares), 0);
     const eq = bookJ ? bookJ.cash + val : null, pnl = eq != null ? eq - cfg.bankroll : null;
@@ -322,7 +361,8 @@ function renderCopy(c) {
     const bc = b?.copy;
     return `
     <div class="card" style="margin-bottom:14px"><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center">
-      <b style="font-size:16px">Copiando ${esc(short(w.wallet))}</b>
+      <b style="font-size:16px">Copiando ${aud ? `${esc(aud.label)} <span class="why">${esc(short(w.wallet))}</span>` : esc(short(w.wallet))}</b>
+      ${aud ? `<span class="pill">auditoria: ${aud.approved ? "✅ aprovado" : "❌ reprovado"}</span>` : ""}
       <a href="https://polymarket.com/profile/${esc(w.wallet)}" target="_blank" rel="noopener" style="color:var(--accent)">perfil no Polymarket ↗</a>
       <span class="pill"><span class="dot ${w.following && kv.lastPoll && Date.now() - kv.lastPoll < 5 * 60_000 ? "on" : "off"}"></span>${w.following ? (pollAgo ? `ao vivo · checou há ${pollAgo}` : "ao vivo · iniciando") : "só simulação"}</span>
       ${kv.startedAt ? `<span class="pill">seguindo desde ${hm(kv.startedAt)}</span>` : ""}
@@ -339,11 +379,12 @@ function renderCopy(c) {
     <section class="grid">
       <div class="card"><h2>Simulação: se você tivesse copiado <span>${b ? `${new Date(b.period.from * 1000).toLocaleDateString("pt-BR")} a ${new Date(b.period.to * 1000).toLocaleDateString("pt-BR")}` : ""}</span></h2>
         ${b ? `${lineChart(curve, { color: bc.pnl >= 0 ? "var(--up)" : "var(--down)" })}
-        <div class="legend">Linha = P&L realizado da cópia ao longo do tempo (sem marcar posições abertas).</div>
+        <div class="legend">Linha = P&L da cópia sem filtros ao longo do tempo. Cada mercado entra no resultado na data em que resolveu; o que está aberto conta pelo custo.</div>
         <table style="margin-top:8px"><tbody>
           <tr><td>Trades do trader</td><td class="num">${b.trader.trades.toLocaleString("pt-BR")}</td></tr>
           <tr><td>"Cópia perfeita" (P&L do trader × ${cfg.ratio})</td><td class="num ${cls(bc.perfectCopyPnl)}">${signed(bc.perfectCopyPnl)}</td></tr>
-          <tr><td><b>Sua cópia simulada</b></td><td class="num ${cls(bc.pnl)}"><b>${signed(bc.pnl)}</b></td></tr>
+          <tr><td><b>Sua cópia simulada</b> (sem filtros)</td><td class="num ${cls(bc.pnl)}"><b>${signed(bc.pnl)}</b>${bc.maxDrawdownPct != null ? `<div class="why">DD máx ${nf(bc.maxDrawdownPct, 1)}%</div>` : ""}</td></tr>
+          ${b.copyFiltered ? `<tr><td><b>Com filtros de qualidade</b></td><td class="num ${cls(b.copyFiltered.pnl)}"><b>${signed(b.copyFiltered.pnl)}</b><div class="why">DD máx ${nf(b.copyFiltered.maxDrawdownPct, 1)}%</div></td></tr>` : ""}
           <tr><td>realizado / aberto marcado no bid</td><td class="num">${signed(bc.realized)} / ${signed(bc.unrealizedMarked)}</td></tr>
           <tr><td>Custo do atraso + spread</td><td class="num down">−${nf(bc.slippageUsdc)}</td></tr>
           <tr><td>Taxas (0,5%)</td><td class="num down">−${nf(bc.fees)}</td></tr>
